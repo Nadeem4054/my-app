@@ -1,31 +1,53 @@
-name: Push to ECR
 
+name: Build and Deploy to ECS
+ 
 on:
   push:
-    branches: [mainnnnnnnn]
-
+    branches: [mainnnnn]
+ 
 env:
   AWS_REGION: ap-southeast-2
   ECR_REPOSITORY: myapp
-
+  ECS_CLUSTER: myapp-cluster
+  ECS_SERVICE: myapp-service
+  CONTAINER_NAME: myapp
+ 
 jobs:
-  push:
+  deploy:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
-
+ 
       - uses: aws-actions/configure-aws-credentials@v6
         with:
           aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
           aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
           aws-region: ${{ env.AWS_REGION }}
-
+ 
       - id: ecr
         uses: aws-actions/amazon-ecr-login@v2
-
+ 
       - name: Build and push
+        id: build
         env:
           IMAGE: ${{ steps.ecr.outputs.registry }}/${{ env.ECR_REPOSITORY }}:${{ github.sha }}
         run: |
           docker build -t $IMAGE .
           docker push $IMAGE
+          echo "image=$IMAGE" >> "$GITHUB_OUTPUT"
+ 
+      - name: Put new image in task definition
+        id: taskdef
+        uses: aws-actions/amazon-ecs-render-task-definition@v1
+        with:
+          task-definition: task-definition.json
+          container-name: ${{ env.CONTAINER_NAME }}
+          image: ${{ steps.build.outputs.image }}
+ 
+      - name: Deploy to ECS
+        uses: aws-actions/amazon-ecs-deploy-task-definition@v2
+        with:
+          task-definition: ${{ steps.taskdef.outputs.task-definition }}
+          cluster: ${{ env.ECS_CLUSTER }}
+          service: ${{ env.ECS_SERVICE }}
+          wait-for-service-stability: true
