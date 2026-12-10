@@ -25,4 +25,4 @@ jobs:
           docker push $IMAGE
 
       - name: Update ECS
-        run: aws ecs update-service --cluster myapp-cluster --service myapp-service --force-new-deployment
+        run: aws ecs update-service --cluster myapp-cluster --service myapp-task-service-dfmv69pj --force-new-deployment
