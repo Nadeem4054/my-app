@@ -6,7 +6,7 @@ on:
 
 env:
   AWS_REGION: ap-southeast-2
-  ECR_REPOSITORY: my-app
+  ECR_REPOSITORY: myapp
 
 jobs:
   push:
